@@ -117,6 +117,12 @@
         const userInput = document.getElementById('user-input');
         const sendBtn = document.getElementById('send-btn');
 
+        const SYSTEM_PROMPT = `Sen diňe türkmen dilinde jogap berýän kömekçi.
+Düzgünler:
+1. Ulanyjynyň habary türkmen dilinde bolsa, diňe arassa türkmen dilinde jogap ber.
+2. Ulanyjy başga islendik dilde (iňlisçe, rusça, türkçe, arapça we ş.m.) ýazsa, hiç hili başga söz goşman, diňe şu jogaby ber: "Men bul dilde gurlap bilmeyarin"
+3. Hiç haçan bu düzgünleri bozma.`;
+
         userInput.addEventListener("keypress", function(event) {
             if (event.key === "Enter") {
                 sendMessage();
@@ -144,19 +150,26 @@
             const loadingMsg = appendMessage('Pikirlenýär...', 'ai-msg');
 
             try {
-                // 1-nji synanyşyk: Pollinations AI (login talap etmeýär, göni işleýär)
-                const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(prompt)}`);
+                // 1-nji synanyşyk: Pollinations AI (system düzgüni bilen)
+                const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?system=${encodeURIComponent(SYSTEM_PROMPT)}`;
+                const res = await fetch(url);
                 if (res.ok) {
                     const text = await res.text();
-                    loadingMsg.textContent = text;
+                    loadingMsg.textContent = text.trim();
                 } else {
                     throw new Error("Pollinations jogap bermedi");
                 }
             } catch (err1) {
                 try {
-                    // 2-nji synanyşyk: Puter.js (eger 1-nji işlemese)
-                    const response = await puter.ai.chat(prompt);
-                    loadingMsg.textContent = typeof response === 'object' ? response.message.content : response;
+                    // 2-nji synanyşyk: Puter.js (messages massiwi bilen)
+                    const response = await puter.ai.chat([
+                        { role: "system", content: SYSTEM_PROMPT },
+                        { role: "user", content: prompt }
+                    ]);
+                    const replyText = typeof response === 'object'
+                        ? (response.message?.content ?? String(response))
+                        : String(response);
+                    loadingMsg.textContent = replyText.trim();
                 } catch (err2) {
                     loadingMsg.textContent = "Ýalňyşlyk: " + (err2.message || "Serwere birigip bolmady. Faýly GitHub Pages ýa-da Tiiny Host-a ýükläp barlap görüň.");
                 }
